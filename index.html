@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Penguin English</title>
+    <!-- Google Fonts: Modern sans-serif -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Mobile App Container -->
+    <div id="app-container">
+        
+        <!-- Header: Credits & Profile -->
+        <header class="app-header">
+            <div class="user-profile">
+                <i class="fa-solid fa-user-circle"></i> Merhaba, Yunus
+            </div>
+            <div class="credits">
+                <i class="fa-solid fa-gem"></i> <span id="credit-count">150</span>
+                <button class="add-credit-btn">+</button>
+            </div>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main id="dashboard" class="screen active">
+            
+            <div class="mascot-container">
+                <!-- Sevimli Penguen Maskot -->
+                <img src="https://cdn-icons-png.flaticon.com/512/826/826955.png" alt="Penguin Mascot" class="mascot-img pulse-anim" />
+                <div class="speech-bubble">
+                    <p>Merhaba dostum! Bugün hayallerine bir adım daha yaklaşmaya var mısın? Sana inanıyorum, hadi başlayalım! 🐧✨</p>
+                </div>
+            </div>
+
+            <div class="stats-row">
+                <!-- Hata Kutusu -->
+                <div class="stat-box mistake-box clickable" onclick="app.startReview('mistakes')">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <h3>Hata Kutusu</h3>
+                    <p id="mistake-count">0 Kelime</p>
+                    <div class="overlay-text">Tekrar Et</div>
+                </div>
+                <!-- Öğrenilen Kutusu -->
+                <div class="stat-box success-box clickable" onclick="app.showLearnedWords()">
+                    <i class="fa-solid fa-fire"></i>
+                    <h3>Öğrenilen</h3>
+                    <p id="learned-count">0 Kelime</p>
+                    <div class="overlay-text">Listeyi Gör</div>
+                </div>
+            </div>
+
+            <h2 class="section-title">Kelime Paketleri</h2>
+            <div class="deck-list" id="deck-list-container">
+                <!-- Speaking Practice Butonu -->
+                <div class="deck-card speaking-deck" onclick="app.startSpeakingPractice()">
+                    <div class="deck-info">
+                        <h3><i class="fa-solid fa-microphone-lines"></i> Speaking Practice</h3>
+                        <p>Emma hocayla konuşmaya hazır mısın? 😊</p>
+                    </div>
+                    <button class="play-btn" style="background:#58a6ff;"><i class="fa-regular fa-comments"></i></button>
+                </div>
+
+                <!-- Hazır Paketler -->
+                <div class="deck-card toefl-deck" onclick="app.startReview('toefl')">
+                    <div class="deck-info">
+                        <h3 id="toefl-title">TOEFL</h3>
+                        <p id="toefl-desc">100 Yeni Kelime</p>
+                    </div>
+                    <button class="play-btn"><i class="fa-solid fa-play"></i></button>
+                </div>
+                
+                <div class="deck-card yds-deck" onclick="app.startReview('yds')">
+                    <div class="deck-info">
+                        <h3 id="yds-title">YDS / YÖKDİL Sınavı</h3>
+                        <p id="yds-desc">100 Yeni Kelime</p>
+                    </div>
+                    <button class="play-btn"><i class="fa-solid fa-play"></i></button>
+                </div>
+
+                <div class="deck-card business-deck" onclick="app.startReview('business')">
+                    <div class="deck-info">
+                        <h3 id="business-title">👔 İş İngilizcesi (Business)</h3>
+                        <p id="business-desc">Yükleniyor...</p>
+                    </div>
+                    <button class="play-btn"><i class="fa-solid fa-play"></i></button>
+                </div>
+
+                <div class="deck-card travel-deck" onclick="app.startReview('travel')">
+                    <div class="deck-info">
+                        <h3 id="travel-title">✈️ Seyahat İngilizcesi (Travel)</h3>
+                        <p id="travel-desc">Yükleniyor...</p>
+                    </div>
+                    <button class="play-btn"><i class="fa-solid fa-play"></i></button>
+                </div>
+
+                <!-- Yeni Paket Oluşturma Butonu -->
+                <div class="deck-card create-deck" id="create-deck-btn" onclick="app.createNewDeckModal()">
+                    <div class="deck-info">
+                        <h3><i class="fa-solid fa-plus"></i> Kendi Paketini Oluştur</h3>
+                        <p>Kendi kelimelerini yaz</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Flashcard & Video Screen -->
+        <main id="review-screen" class="screen">
+            <div class="review-header">
+                <button onclick="app.goHome()" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Vazgeç</button>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+            </div>
+
+            <!-- Video Player Area -->
+            <!-- Kelimeye Özel Görsel ve Ken Burns Animasyonu (Herhangi bir hata vermez) -->
+            <div class="video-container" id="video-container" style="overflow:hidden;">
+                <!-- Dinamik görsel buraya gelecek, üzerine slow-zoom animasyonu ekleyerek video hissi vereceğiz -->
+                <img id="word-image" src="" alt="Word Context" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; animation: slowZoom 15s infinite alternate;" />
+            </div>
+
+            <!-- Flashcard Area -->
+            <div class="flashcard-container">
+                <div class="flashcard" id="flashcard">
+                    <!-- Front of card -->
+                    <div class="front">
+                        <button class="tts-btn" onclick="app.playAudio()"><i class="fa-solid fa-volume-high"></i></button>
+                        <h1 id="word-front">Inevitable</h1>
+                        <p class="phonetic">/ɪˈnɛvɪtəbl/</p>
+
+                    </div>
+                    <!-- Back of card -->
+                    <div class="back">
+                        <h1 id="word-back">Inevitable</h1>
+                        <div class="translation-box">Kaçınılmaz, Beklenen</div>
+                        <p class="example-sentence" id="ex-sentence">"It was <b>inevitable</b> that he would fail the exam because he didn't study."</p>
+                        <p class="example-translation" id="ex-trans">"Sınavdan kalması kaçınılmazdı çünkü çalışmadı."</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons" id="action-buttons">
+                <button class="btn btn-wrong" onclick="app.markAnswer(false)"><i class="fa-solid fa-xmark"></i> Bilemedim</button>
+                <button class="btn btn-correct" onclick="app.markAnswer(true)"><i class="fa-solid fa-check"></i> Bildim</button>
+            </div>
+            
+            <!-- Initial Flip Button -->
+            <div class="flip-action" id="flip-action">
+                <button class="btn btn-primary" onclick="app.flipCard()">Cevabı Göster <i class="fa-solid fa-eye"></i></button>
+            </div>
+        </main>
+
+        <!-- SPEAKING PRACTICE EKRANI (Yeni) -->
+        <main id="speaking-screen" class="screen">
+            <div class="review-header" style="margin-bottom: 20px;">
+                <button onclick="app.endSpeakingPractice()" class="back-btn"><i class="fa-solid fa-arrow-left"></i> Bitir</button>
+                <div style="color: #58a6ff; font-weight: bold; display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-chalkboard-user"></i> AI Teacher
+                </div>
+            </div>
+
+            <!-- SEVİYE SEÇİM BARLARI -->
+            <div id="level-selector" style="display:flex; gap:10px; justify-content:center; padding:10px 0;">
+                <button class="level-btn active-level" onclick="app.setLevel('beginner')" id="btn-beginner">
+                    🌱 Beginner
+                </button>
+                <button class="level-btn" onclick="app.setLevel('intermediate')" id="btn-intermediate">
+                    🔥 Intermediate
+                </button>
+                <button class="level-btn" onclick="app.setLevel('advanced')" id="btn-advanced">
+                    🚀 Advanced
+                </button>
+            </div>
+
+            <!-- KONU ÖNERİLERİ -->
+            <div id="topic-suggestions" style="display:flex; gap:8px; flex-wrap:wrap; padding:0 10px 10px; justify-content:center;">
+            </div>
+
+            <!-- Sohbet Alanı (Mesaj Baloncukları) -->
+            <div class="chat-container" id="chat-box">
+                <div class="message teacher-msg">
+                    <img src="https://cdn-icons-png.flaticon.com/512/826/826955.png" alt="Teacher" class="teacher-avatar" />
+                    <div class="msg-bubble">
+                        Hello there! 😊 I'm Emma, your English conversation partner! I'm so happy you're here today. So let's get started — can you tell me a little bit about yourself?
+                        <div class="tts-play-btn" onclick="app.playAIResponseText('Hello there! I\'m Emma, your English conversation partner! I\'m so happy you\'re here today. So let\'s get started — can you tell me a little bit about yourself?')">
+                            <i class="fa-solid fa-volume-high"></i>
+                        </div>
+                    </div>
+                </div>
+                <!-- Kullanıcı ve Yapay Zeka Mesajları buraya JS ile yüklenecek -->
+            </div>
+
+            <!-- Mikrofon Buton Alanı (En Alt) -->
+            <div class="mic-container">
+                <p id="mic-status" class="mic-status">Sohbet etmek için mikrofona dokun</p>
+                <button id="mic-btn" class="mic-btn" onclick="app.toggleMic()">
+                    <i class="fa-solid fa-microphone"></i>
+                </button>
+            </div>
+        </main>
+
+        <!-- Öğrenilen Kelimeler Modalı -->
+        <div id="learned-modal" class="modal-overlay">
+            <div class="modal-box">
+                <h2>Öğrenilen Kelimeler <i class="fa-solid fa-fire"></i></h2>
+                <div id="learned-list" class="learned-list-container">
+                    <!-- Liste buraya eklenecek -->
+                </div>
+                <button class="btn btn-primary" onclick="app.closeLearnedModal()" style="margin-top: 15px;">Kapat</button>
+            </div>
+        </div>
+
+        <!-- 5 Serisi (Streak) Penguen Modalı -->
+        <div id="streak-modal" class="modal-overlay">
+            <div class="modal-box streak-box">
+                <img src="https://cdn-icons-png.flaticon.com/512/826/826955.png" alt="Penguin Mascot" class="mascot-img pulse-anim" style="width:100px; height:100px; margin: 0 auto 15px auto; display:block;" />
+                <h2 id="streak-title" style="color:#58a6ff; margin-bottom: 10px;">Harikasın!</h2>
+                <p id="streak-msg" style="font-size: 1.1rem; line-height:1.4; margin-bottom: 20px;">Üst üste 5 kelimeyi doğru bildin! İşte benim şampiyonum, inanılmaz bir hızla ilerliyorsun. Asla pes etme! 🏆</p>
+                <button class="btn btn-correct" onclick="app.closeStreakModal()" style="width: 100%;">Devam Et <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </div>
+
+        <!-- KENDİ PAKETİNİ OLUŞTURMA MODALI -->
+        <div id="create-deck-modal" class="modal-overlay">
+            <div class="modal-box" style="text-align: left;">
+                <h2 style="margin-bottom: 10px; color:#58a6ff;"><i class="fa-solid fa-folder-plus"></i> Yeni Paket Yarat</h2>
+                <p style="margin-bottom: 15px; font-size: 0.9rem; color:#ccc;">Kendi kelime defterini oluştur ve istediğin zaman çalış.</p>
+                <input type="text" id="new-deck-name" placeholder="Paket Adı (Örn: IELTS Çıkmış Kelimeler)" style="width:100%; padding:12px; border-radius:12px; margin-bottom:15px; border:1px solid rgba(255,255,255,0.2); background:rgba(0,0,0,0.5); color:white; font-size:1rem;" />
+                <button class="btn btn-correct" onclick="app.saveNewDeck()" style="width: 100%; margin-bottom: 10px;">Paketi Oluştur</button>
+                <button class="btn" style="width: 100%; background:rgba(255,255,255,0.1); border:none;" onclick="app.closeCreateDeckModal()">İptal Et</button>
+            </div>
+        </div>
+
+        <!-- PAKETE KELİME EKLEME/DÜZENLEME MODALI -->
+        <div id="manage-deck-modal" class="modal-overlay">
+            <div class="modal-box" style="max-height: 85vh; overflow-y: auto; text-align: left; width: 90%; max-width:400px;">
+                <h2 id="manage-deck-title" style="margin-bottom: 15px; color:#58a6ff;"><i class="fa-solid fa-pen"></i> Paketi Düzenle</h2>
+                
+                <div style="background:rgba(255,255,255,0.05); padding:15px; border-radius:10px; margin-bottom: 20px; border: 1px dashed rgba(255,255,255,0.2);">
+                    <h3 style="font-size: 1rem; margin-bottom: 15px; color:#fff;">Yeni Kelime Ekle</h3>
+                    <input type="text" id="cw-en" placeholder="İngilizce (Örn: Ubiquitous)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border-radius:8px; border:none; background:rgba(0,0,0,0.4); color:white;" />
+                    <input type="text" id="cw-tr" placeholder="Türkçe Anlamı" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border-radius:8px; border:none; background:rgba(0,0,0,0.4); color:white;" />
+                    <input type="text" id="cw-ex" placeholder="Örnek Cümle (İsteğe Bağlı)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:10px; border-radius:8px; border:none; background:rgba(0,0,0,0.4); color:white;" />
+                    <input type="text" id="cw-extr" placeholder="Çevirisi (İsteğe Bağlı)" style="width:100%; box-sizing:border-box; padding:10px; margin-bottom:15px; border-radius:8px; border:none; background:rgba(0,0,0,0.4); color:white;" />
+                    <button class="btn btn-primary" onclick="app.addWordToCustomDeck()" style="width: 100%; background:#58a6ff; color:#fff;"><i class="fa-solid fa-plus"></i> Kelimeyi Kasaya At</button>
+                </div>
+                
+                <h3 style="font-size: 0.9rem; margin-bottom: 10px; color:#aaa; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:5px;">SAKLI KELİMELERİN</h3>
+                <div id="custom-words-list" style="margin-bottom: 20px;">
+                    <!-- Eklenen kelimeler JS ile yüklenecek -->
+                </div>
+                
+                <button class="btn" onclick="app.closeManageDeckModal()" style="width: 100%; background:rgba(255,255,255,0.1); border:none; color:white;">Bitti</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Celebration Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <script src="words.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
