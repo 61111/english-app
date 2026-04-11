@@ -4,11 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Penguin English</title>
-    <!-- Google Fonts: Modern sans-serif -->
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- PWA Manifest & Setup -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#58a6ff">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/826/826955.png">
 </head>
 <body>
     <!-- Mobile App Container -->
@@ -19,15 +23,41 @@
             <div class="user-profile">
                 <i class="fa-solid fa-user-circle"></i> Merhaba, Yunus
             </div>
-            <div class="credits">
-                <i class="fa-solid fa-gem"></i> <span id="credit-count">150</span>
-                <button class="add-credit-btn">+</button>
+            <div class="premium-badge-btn" id="header-premium-btn" onclick="app.showPremiumModal()">
+                <i class="fa-solid fa-gem"></i> Premium Ol
             </div>
         </header>
 
+        <!-- Auth Screen -->
+        <main id="auth-screen" class="screen active">
+            <div class="auth-container">
+                <div class="auth-logo"><img src="https://cdn-icons-png.flaticon.com/512/826/826955.png" alt="Penguin Mascot"></div>
+                <h1 class="auth-title">Penguin English</h1>
+                <p class="auth-subtitle">Kelime dağarcığını göklere çıkar!</p>
+
+                <div id="login-form-box" class="auth-form-box active">
+                    <h2>Giriş Yap</h2>
+                    <input type="email" id="login-email" placeholder="E-posta Adresin" />
+                    <input type="password" id="login-pwd" placeholder="Şifren" />
+                    <button class="btn btn-primary btn-auth" id="btn-login" onclick="app.loginUser()">Giriş Yap <i class="fa-solid fa-arrow-right"></i></button>
+                    <p class="auth-switch">Hesabın yok mu? <span onclick="app.switchAuthMode('register')">Kayıt Ol</span></p>
+                </div>
+
+                <div id="register-form-box" class="auth-form-box" style="display:none;">
+                    <h2>Yeni Hesap Oluştur</h2>
+                    <input type="text" id="reg-name" placeholder="Sana ne diyelim? (Örn: Yunus)" />
+                    <input type="email" id="reg-email" placeholder="E-posta Adresi" />
+                    <input type="password" id="reg-pwd" placeholder="Güvenli Bir Şifre" />
+                    <button class="btn btn-correct btn-auth" id="btn-register" onclick="app.registerUser()">Kayıt Ol & Başla <i class="fa-solid fa-user-plus"></i></button>
+                    <p class="auth-switch">Zaten hesabın var mı? <span onclick="app.switchAuthMode('login')">Giriş Yap</span></p>
+                </div>
+            </div>
+        </main>
+
         <!-- Main Dashboard -->
-        <main id="dashboard" class="screen active">
+        <main id="dashboard" class="screen">
             
+
             <div class="mascot-container">
                 <!-- Sevimli Penguen Maskot -->
                 <img src="https://cdn-icons-png.flaticon.com/512/826/826955.png" alt="Penguin Mascot" class="mascot-img pulse-anim" />
@@ -56,9 +86,9 @@
             <h2 class="section-title">Kelime Paketleri</h2>
             <div class="deck-list" id="deck-list-container">
                 <!-- Speaking Practice Butonu -->
-                <div class="deck-card speaking-deck" onclick="app.startSpeakingPractice()">
+                <div class="deck-card speaking-deck" id="speaking-deck-btn" onclick="app.startSpeakingPractice()">
                     <div class="deck-info">
-                        <h3><i class="fa-solid fa-microphone-lines"></i> Speaking Practice</h3>
+                        <h3><i class="fa-solid fa-microphone-lines"></i> Speaking Practice <i class="fa-solid fa-lock premium-lock" id="emma-lock" style="display:none; color:#f1c40f; margin-left:8px;"></i></h3>
                         <p>Emma hocayla konuşmaya hazır mısın? 😊</p>
                     </div>
                     <button class="play-btn" style="background:#58a6ff;"><i class="fa-regular fa-comments"></i></button>
@@ -100,7 +130,7 @@
                 <!-- Yeni Paket Oluşturma Butonu -->
                 <div class="deck-card create-deck" id="create-deck-btn" onclick="app.createNewDeckModal()">
                     <div class="deck-info">
-                        <h3><i class="fa-solid fa-plus"></i> Kendi Paketini Oluştur</h3>
+                        <h3><i class="fa-solid fa-plus"></i> Kendi Paketini Oluştur <i class="fa-solid fa-lock premium-lock" id="custom-deck-lock" style="display:none; color:#f1c40f; margin-left:8px;"></i></h3>
                         <p>Kendi kelimelerini yaz</p>
                     </div>
                 </div>
@@ -236,6 +266,24 @@
             </div>
         </div>
 
+        <!-- PREMIUM SATIŞ MODALI -->
+        <div id="premium-modal" class="modal-overlay">
+            <div class="modal-box premium-box" style="background: linear-gradient(145deg, #161b22, #0d1117); border: 2px solid #f1c40f; text-align: center; max-width: 320px;">
+                <i class="fa-solid fa-gem" style="font-size: 3rem; color: #f1c40f; margin-bottom: 15px; animation: float 3s infinite;"></i>
+                <h2 style="color: #f1c40f; margin-bottom: 10px; font-size:1.6rem;">Premium Üyelik</h2>
+                <p style="color: #cdd9e5; font-size: 0.95rem; margin-bottom: 20px; line-height: 1.4;">Yapay Zeka Emma ile <b>Sesli Pratik</b> yapın ve <b>Kendi Kelime Paketlerinizi</b> yaratarak sınırları kaldırın!</p>
+                
+                <div style="background: rgba(241, 196, 15, 0.1); padding: 15px; border-radius: 12px; margin-bottom: 20px;">
+                    <p style="text-decoration: line-through; color: #8b949e; font-size:0.9rem;">200 TL / Ay</p>
+                    <h3 style="font-size: 1.8rem; color: #fff;">100 TL <span style="font-size:0.9rem; color:#8b949e;">/ ay</span></h3>
+                    <p style="font-size: 0.8rem; color:#f1c40f; margin-top:5px;">İstediğin zaman iptal et</p>
+                </div>
+                
+                <button class="btn" onclick="app.purchasePremiumTest()" style="background: #f1c40f; color: #000; font-weight: bold; width: 100%; margin-bottom: 10px; font-size:1.1rem;"><i class="fa-solid fa-cart-shopping"></i> Satın Al (Shopier)</button>
+                <button class="btn" style="background: transparent; color: #8b949e; width: 100%; padding: 10px;" onclick="app.closePremiumModal()">Daha Sonra</button>
+            </div>
+        </div>
+
         <!-- PAKETE KELİME EKLEME/DÜZENLEME MODALI -->
         <div id="manage-deck-modal" class="modal-overlay">
             <div class="modal-box" style="max-height: 85vh; overflow-y: auto; text-align: left; width: 90%; max-width:400px;">
@@ -264,7 +312,19 @@
     <!-- Celebration Canvas -->
     <canvas id="confetti-canvas"></canvas>
 
+    <script type="module" src="auth.js"></script>
     <script src="words.js"></script>
     <script src="app.js"></script>
+    
+    <!-- PWA Service Worker Registration -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .then(reg => console.log('Service Worker Registiration Success.', reg))
+            .catch(err => console.error('Service Worker Registration Fail:', err));
+        });
+      }
+    </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // ====== APP STATE & DATA ======
 const appState = {
-    credits: 150,
+    isPremium: false,
     streakCounter: 0,
     learnedWordsList: [], 
     currentDeck: null,
@@ -17,9 +17,16 @@ function saveData() {
         learnedWordsList: appState.learnedWordsList,
         customDecks: appState.customDecks,
         wordStats: appState.wordStats,
-        mistakes: wordDB.mistakes // words.js'deki obje kalıtılarak belleğe işlenir
+        mistakes: wordDB.mistakes, 
+        isPremium: appState.isPremium
     };
+    // Çevrimdışı (Offline) Yedeği
     localStorage.setItem('penguinLearnData', JSON.stringify(dataToSave));
+    
+    // YENİ: Firebase Cloud'a Eşitleme
+    if(window.authService) {
+        window.authService.saveUserData(dataToSave);
+    }
 }
 
 function loadData() {
@@ -27,18 +34,21 @@ function loadData() {
     if(saved) {
         try {
             const data = JSON.parse(saved);
-            if(data.streakCounter) appState.streakCounter = data.streakCounter;
-            if(data.learnedWordsList) appState.learnedWordsList = data.learnedWordsList;
-            if(data.customDecks) appState.customDecks = data.customDecks;
-            if(data.wordStats) appState.wordStats = data.wordStats;
-            if(data.mistakes) wordDB.mistakes = data.mistakes; // F5 sonrası geri yükle
+            applyState(data);
         } catch(e) { console.error("Kayıt Verisi Okunamadı"); }
     }
 }
 
-function initDashboard() {
-    loadData(); // Arayüz yüklenmeden önce sistem cihaz hafızasını okur
-    
+function applyState(data) {
+    if(data.streakCounter) appState.streakCounter = data.streakCounter;
+    if(data.learnedWordsList) appState.learnedWordsList = data.learnedWordsList;
+    if(data.customDecks) appState.customDecks = data.customDecks;
+    if(data.wordStats) appState.wordStats = data.wordStats;
+    if(data.mistakes) wordDB.mistakes = data.mistakes; 
+    if(data.isPremium !== undefined) appState.isPremium = data.isPremium;
+}
+
+function initDashboardUI() {
     document.getElementById('toefl-desc').innerText = `${wordDB.toefl ? wordDB.toefl.length : 0} Kelime`;
     document.getElementById('yds-desc').innerText = `${wordDB.yds ? wordDB.yds.length : 0} Kelime`;
     
@@ -55,12 +65,56 @@ function initDashboard() {
     const learnedEl = document.getElementById('learned-count');
     if(learnedEl && appState.learnedWordsList) learnedEl.innerText = `${appState.learnedWordsList.length} Kelime`;
     
-    // YENİ: Başlangıçta customDecks (Kullanıcının yarattığı paketler) varsa ekrana çiz
     setTimeout(() => {
         if(app.renderCustomDecks) app.renderCustomDecks();
     }, 100);
+
+    // YENİ: Premium Kilidi Görsel Kontrolleri
+    const premiumBadge = document.getElementById('header-premium-btn');
+    const emmaLock = document.getElementById('emma-lock');
+    const customDeckLock = document.getElementById('custom-deck-lock');
+    
+    if(appState.isPremium) {
+        if(premiumBadge) premiumBadge.style.display = 'none'; // Premium kullancıya satmıyoruz
+        if(emmaLock) emmaLock.style.display = 'none';
+        if(customDeckLock) customDeckLock.style.display = 'none';
+    } else {
+        if(premiumBadge) premiumBadge.style.display = 'flex';
+        if(emmaLock) emmaLock.style.display = 'inline-block';
+        if(customDeckLock) customDeckLock.style.display = 'inline-block';
+    }
 }
-initDashboard();
+
+// YENİ: Firebase Oturum Takibi (App başlangıcı)
+document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => {
+        if(window.authService) {
+            window.authService.onAuthStateChanged(async (user) => {
+                if(user) {
+                    // Kullanıcı Giriş Yaptıysa
+                    document.getElementById('auth-screen').classList.remove('active');
+                    document.getElementById('dashboard').classList.add('active');
+                    
+                    const profileP = document.querySelector('.user-profile');
+                    if(profileP) profileP.innerHTML = `<i class="fa-solid fa-user-circle"></i> Merhaba, ${user.displayName || 'Ajan'}`;
+
+                    // Cloud'dan veriyi çek
+                    const cloudData = await window.authService.loadUserData();
+                    if(cloudData && (cloudData.learnedWordsList || cloudData.streakCounter)) {
+                        applyState(cloudData);
+                    } else {
+                        loadData(); // Cloud boşsa lokal yedeği kullan
+                    }
+                    initDashboardUI();
+                } else {
+                    // Kullanıcı Giriş Yapmadıysa Auth Ekranına At
+                    document.getElementById('dashboard').classList.remove('active');
+                    document.getElementById('auth-screen').classList.add('active');
+                }
+            });
+        }
+    }, 500); // SDK'nın yüklenmesini bekle
+});
 
 // ====== HELPER: TIK SESİ ÜRETİCİ ======
 function playTickSound() {
@@ -83,6 +137,67 @@ function playTickSound() {
 }
 
 const app = {
+    // --- PREMIUM MODEL VE SHOPİER SİMÜLASYONU ---
+    showPremiumModal: function() {
+        document.getElementById('premium-modal').classList.add('active');
+    },
+
+    closePremiumModal: function() {
+        document.getElementById('premium-modal').classList.remove('active');
+    },
+
+    purchasePremiumTest: function() {
+        // Gerçekte burada Shopier Linkine yönlendirecek:
+        // window.location.href = "https://shopier.com/urunun-linki";
+        
+        // BAŞARILI ÖDEME SENARYOSU (Shopier Webhook mantığı):
+        appState.isPremium = true;
+        saveData(); // Buluta kaydet, diğer cihazlarında da Premium kalsın!
+        
+        alert("🎉 Ödeme Başarılı! Premium üyeliğiniz aktifleştirildi. Tüm kilitler açıldı!");
+        this.closePremiumModal();
+        initDashboardUI(); // Kilitleri UI'dan sil
+    },
+
+    // --- AUTHENTICATION (KAYIT SİSTEMİ) YÖNETİMİ ---
+    switchAuthMode: function(mode) {
+        if(mode === 'login') {
+            document.getElementById('login-form-box').style.display = 'flex';
+            document.getElementById('register-form-box').style.display = 'none';
+        } else {
+            document.getElementById('login-form-box').style.display = 'none';
+            document.getElementById('register-form-box').style.display = 'flex';
+        }
+    },
+
+    loginUser: async function() {
+        const email = document.getElementById('login-email').value;
+        const pass = document.getElementById('login-pwd').value;
+        const btn = document.getElementById('btn-login');
+        if(!email || !pass) return alert("Lütfen boş alan bırakmayın.");
+        
+        btn.innerHTML = 'Bekleniyor... <i class="fa-solid fa-spinner fa-spin"></i>';
+        const res = await window.authService.login(email, pass);
+        btn.innerHTML = 'Giriş Yap <i class="fa-solid fa-arrow-right"></i>';
+        
+        if(!res.success) alert("Giriş başarısız: Şifreniz veya e-postanız yanlış olabilir.");
+    },
+
+    registerUser: async function() {
+        const name = document.getElementById('reg-name').value;
+        const email = document.getElementById('reg-email').value;
+        const pass = document.getElementById('reg-pwd').value;
+        const btn = document.getElementById('btn-register');
+        if(!name || !email || !pass) return alert("Lütfen tüm alanları doldurun.");
+        if(pass.length < 6) return alert("Şifre en az 6 karakter olmalıdır.");
+
+        btn.innerHTML = 'Hesap Açılıyor... <i class="fa-solid fa-spinner fa-spin"></i>';
+        const res = await window.authService.register(email, pass, name);
+        btn.innerHTML = 'Kayıt Ol & Başla <i class="fa-solid fa-user-plus"></i>';
+        
+        if(!res.success) alert("Kayıt başarısız: Bu e-posta zaten kullanımda olabilir.");
+    },
+
     startReview: function(deckName) {
         // Eğer paket custom deck ise wordDB'de olmayabilir, appState.customDecks içinden alınır
         let wordsSource = wordDB[deckName];
@@ -131,6 +246,11 @@ const app = {
     },
 
     createNewDeckModal: function() {
+        if(!appState.isPremium) {
+            this.showPremiumModal();
+            return;
+        }
+
         document.getElementById('new-deck-name').value = "";
         document.getElementById('create-deck-modal').classList.add('active');
     },
@@ -610,6 +730,11 @@ const app = {
     },
 
     startSpeakingPractice: function() {
+        if(!appState.isPremium) {
+            this.showPremiumModal();
+            return;
+        }
+
         document.getElementById('dashboard').classList.remove('active');
         document.getElementById('speaking-screen').classList.add('active');
         
